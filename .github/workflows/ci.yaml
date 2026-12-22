@@ -1,0 +1,30 @@
+name: CWVJ CI | Build, Scan and Publish
+
+on:
+  push:
+    branches:
+      - 'feature/**'
+      - 'bugfix/**'
+      - 'hotfix/**'
+    paths:
+      - 'frontend/**'
+      - 'backend/**'
+      - '.github/workflows/**'
+      - 'kubernetes/**'
+
+  workflow_dispatch:
+
+concurrency:
+  group: cwvj-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  workflow-foundation-job:
+    name: Workflow Foundation
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Verify repository structure
+        run: ls -la && ls -la backend frontend
