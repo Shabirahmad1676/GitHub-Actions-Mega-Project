@@ -1,4 +1,4 @@
-name: CWVJ CI | Build, Scan and Publish
+name: CI | Build, Scan and Publish
 
 on:
   push:
@@ -22,7 +22,6 @@ jobs:
   trivy-scan-job:
     name: Repository Security Scan
     runs-on: ubuntu-24.04
-
     steps:
       - name: Checkout source code
         uses: actions/checkout@v4
@@ -34,3 +33,84 @@ jobs:
           scan-ref: ${{ github.workspace }}
           severity: HIGH,CRITICAL
           exit-code: '1'
+
+  backend-job:
+    name: Backend Build and Test
+    runs-on: ubuntu-24.04
+    needs: trivy-scan-job
+
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+
+      - name: Verify Java version
+        run: java --version
+
+      - name: Build, test, and package backend
+        run: mvn --batch-mode clean verify
+
+      - name: Inspect backend build outputs
+        run: |
+          echo "=== Maven Build Outputs ==="
+          ls -lah target/
+
+          echo "=== Unit Test Reports ==="
+          ls -lah target/surefire-reports/
+
+          echo "=== JaCoCo Coverage Reports ==="
+          ls -lah target/site/jacoco/
+
+  frontend-job:
+    name: Frontend Build and Test
+    runs-on: ubuntu-24.04
+    needs: trivy-scan-job
+
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Verify Node.js and npm versions
+        run: |
+          node --version
+          npm --version
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Build frontend application
+        run: npm run build
+
+      - name: Run frontend tests and generate coverage
+        run: npm run test:coverage
+
+      - name: Inspect frontend build and test outputs
+        run: |
+          echo "=== Frontend Build Outputs ==="
+          ls -lah dist/
+
+          echo "=== Frontend Coverage Reports ==="
+          ls -lah coverage/
+          ls -lah coverage/lcov.info
