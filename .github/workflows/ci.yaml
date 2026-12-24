@@ -298,6 +298,9 @@ jobs:
     runs-on: ubuntu-26.04
     needs: frontend-job
 
+    outputs:
+      image-tag: ${{ steps.image-tag.outputs.image_tag }}
+
     steps:
       - name: Checkout source code
         uses: actions/checkout@v7
@@ -345,3 +348,76 @@ jobs:
           image-ref: shabir-mega-frontend:${{ steps.image-tag.outputs.image_tag }}
           severity: HIGH,CRITICAL
           exit-code: '1'
+
+      - name: Save frontend container image
+        env:
+          IMAGE_TAG: ${{ steps.image-tag.outputs.image_tag }}
+        run: |
+          docker save \
+            -o shabir-mega-frontend.tar \
+            "shabir-mega-frontend:${IMAGE_TAG}"
+
+      - name: Upload frontend container image
+        uses: actions/upload-artifact@v7
+        with:
+          name: frontend-container-image
+          path: shabir-mega-frontend.tar
+          if-no-files-found: error
+
+  frontend-ecr-push-job:
+    name: Push Frontend Image to Amazon ECR
+    runs-on: ubuntu-26.04
+    needs: frontend-image-build-scan-job
+    if: github.event_name == 'push'
+
+    permissions:
+      id-token: write
+
+    steps:
+      - name: Download frontend container image
+        uses: actions/download-artifact@v8
+        with:
+          name: frontend-container-image
+          path: .
+
+      - name: Load frontend container image
+        run: docker load -i shabir-mega-frontend.tar
+
+      - name: Verify frontend container image
+        env:
+          IMAGE_TAG: ${{ needs.frontend-image-build-scan-job.outputs.image-tag }}
+        run: docker image inspect "shabir-mega-frontend:${IMAGE_TAG}"
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        run: |
+          aws ecr get-login-password \
+            --region "${{ vars.AWS_REGION }}" \
+            | docker login \
+                --username AWS \
+                --password-stdin \
+                "${{ vars.AWS_ACCOUNT_ID }}.dkr.ecr.${{ vars.AWS_REGION }}.amazonaws.com"
+
+      - name: Tag frontend image for Amazon ECR
+        env:
+          IMAGE_TAG: ${{ needs.frontend-image-build-scan-job.outputs.image-tag }}
+        run: |
+          ECR_REGISTRY="${{ vars.AWS_ACCOUNT_ID }}.dkr.ecr.${{ vars.AWS_REGION }}.amazonaws.com"
+
+          docker tag \
+            "shabir-mega-frontend:${IMAGE_TAG}" \
+            "${ECR_REGISTRY}/shabir-mega-frontend:${IMAGE_TAG}"
+
+      - name: Push frontend image to Amazon ECR
+        env:
+          IMAGE_TAG: ${{ needs.frontend-image-build-scan-job.outputs.image-tag }}
+        run: |
+          ECR_REGISTRY="${{ vars.AWS_ACCOUNT_ID }}.dkr.ecr.${{ vars.AWS_REGION }}.amazonaws.com"
+
+          docker push \
+            "${ECR_REGISTRY}/shabir-mega-frontend:${IMAGE_TAG}"
