@@ -7641,13 +7641,15 @@ We can reference them using:
 
 ### Task 3: Create the Automated PROD Deployment Workflow
 
-Create `.github/workflows/04-deploy-prod.yaml` to automate application deployment to PROD after an eligible Pull Request targeting `main` is successfully merged. The workflow will validate that the PR was created by our automated PR workflow and that its latest commit matches the commit successfully deployed to DEV.
+The final `.github/workflows/04-deploy-prod.yaml` workflow deploys on a `push` to `main`, after a Pull Request has been merged. It resolves the Pull Request associated with that merge commit and verifies that the PR came from the DEV PR automation and records the exact commit successfully deployed to DEV.
 
-It will retrieve the existing backend and frontend images from **Amazon ECR** using their immutable digests, prepare the production Kubernetes manifests, and deploy the application to **Amazon EKS**. Finally, it will verify the deployment through rollout checks and an automated frontend smoke test.
+The workflow uses a separate verification job before requesting the `prod` environment. This matters because a `pull_request: closed` workflow executes with a ref such as `refs/pull/5/merge`; a `main`-only environment deployment policy rejects that ref. A `push` workflow runs against `refs/heads/main`, which matches the environment policy.
 
-We will use the `prod` GitHub Environment to introduce an independent production deployment approval gate, which will be configured in Stage 14.
+After verification, it retrieves the existing backend and frontend images from **Amazon ECR** using their immutable digests, prepares the production Kubernetes manifests, and deploys the application to **Amazon EKS**. The `prod` GitHub Environment provides an independent approval gate before deployment.
 
 **File:** `.github/workflows/04-deploy-prod.yaml`
+
+> The longer `pull_request: closed` example below describes the initial design. Do not copy that trigger into the final workflow when using a `main`-only environment branch policy; use the checked-in workflow, which verifies the merge first and then deploys from `main`.
 
 ```yaml
 name: CWVJ Deploy | PROD
@@ -8232,7 +8234,7 @@ Our PROD deployment workflow references the `prod` GitHub Environment using `env
 
    - **Required reviewers:** Add `CloudWithVarJosh` as the required reviewer. This account will approve the **production deployment**, not the Pull Request itself.
 
-     The Pull Request is reviewed and merged separately using the `varunjoshi0404` account. When this account merges the PR, the `pull_request: closed` event triggers the PROD workflow. The workflow then pauses at the environment approval gate until `CloudWithVarJosh` approves the pending deployment.
+     The Pull Request is reviewed and merged separately using the `varunjoshi0404` account. Merging creates a push to `main`, which triggers the PROD workflow. The workflow then pauses at the environment approval gate until `CloudWithVarJosh` approves the pending deployment.
 
    - **Prevent self-review:** Enable this option to ensure that the account that initiated the workflow run cannot approve its own deployment. In our demonstration, this means `varunjoshi0404` cannot approve the production deployment.
 
@@ -8241,15 +8243,13 @@ Our PROD deployment workflow references the `prod` GitHub Environment using `env
 4. Under **Deployment branches and tags**, select **Selected branches and tags**.
 5. Add the following allowed reference:
 
-   `refs/pull/*/merge`
+   `main`
 
 6. Save the protection rules.
 
-> **Important:** When initially configuring the PROD environment during an earlier stage, I deliberately added `main` as an allowed deployment branch. However, let's understand why we don't need it for our current implementation.
+> **Important:** The final PROD workflow is triggered by a push to `main`, so GitHub evaluates `refs/heads/main` against the environment's deployment-branch policy.
 >
-> We are not deploying to PROD through a workflow triggered by a direct push to `main`. Our deployment workflow is triggered by a `pull_request: closed` event targeting `main`. For environment deployment restrictions, GitHub evaluates the **execution reference** of this PR-triggered workflow, which is `refs/pull/<PR_NUMBER>/merge`, rather than the source branch or the target branch.
->
-> Therefore, we only need `refs/pull/*/merge` in the PROD Environment's allowed deployment references. The `branches: main` condition in our PROD workflow already ensures that only Pull Requests targeting `main` can trigger this workflow.
+> A `pull_request: closed` workflow instead runs with an execution ref such as `refs/pull/5/merge`. A `main`-only environment policy rejects that ref, so the final workflow uses the `push` event and verifies that the pushed commit belongs to a merged, DEV-approved bot PR before requesting the environment approval.
 
 ---
 
@@ -8261,7 +8261,7 @@ There are **three activities** in our production release process:
 - **PR merge:** Both accounts technically have permission to merge the approved PR into `main`.
 - **Production deployment approval:** `cloudwithvarjosh` approves the deployment through the `prod` GitHub Environment.
 
-> **Important:** The account that merges the PR triggers the PROD workflow through the `pull_request: closed` event. Since we have enabled **Prevent self-review**, that same account cannot approve the resulting production deployment.
+> **Important:** The account that merges the PR triggers the PROD workflow through the push to `main`. Since we have enabled **Prevent self-review**, that same account cannot approve the resulting production deployment.
 >
 > Therefore, based on our current configuration, **`varunjoshi0404` must merge the PR** so that `cloudwithvarjosh` can independently approve the production deployment. If `cloudwithvarjosh` merges the PR, they trigger the PROD workflow but cannot approve its deployment because we have enabled **Prevent self-review** in the `prod` environment. Since `cloudwithvarjosh` is also our **only configured required reviewer**, the deployment will remain pending until an eligible reviewer is available.
 
@@ -8328,7 +8328,7 @@ Currently, the **Actions** tab shows only `CWVJ CI | Build, Scan and Publish` be
 
 - **DEV deployment (`02-deploy-dev.yaml`):** Uses `workflow_run`, which requires the downstream workflow file to exist on the **default branch (`main`)** before it can be triggered.
 - **Reusable PR (`03-create-pr.yaml`):** Uses `workflow_call` and is not triggered independently. It runs only when called by the DEV deployment workflow. Since the DEV workflow is not running yet, this workflow is not being called either.
-- **PROD deployment (`04-deploy-prod.yaml`):** Uses `pull_request: closed`. Unlike `workflow_run`, this event has no equivalent documented default-branch-only restriction. We will exercise it when our Pull Request is merged into `main`.
+- **PROD deployment (`04-deploy-prod.yaml`):** Uses `push` to `main` so the run satisfies the `prod` environment's `main` deployment-branch policy. A preflight job checks the merged PR metadata and only allows bot-created PRs whose recorded SHA matches the DEV-tested commit.
 
 > **Our Project:** Once all workflows are complete, we will temporarily disable branch protection on `main`, push the completed workflows and project changes directly to it, and then re-enable branch protection. We can then demonstrate the complete CI-to-DEV-to-PROD pipeline.
 
