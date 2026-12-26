@@ -160,7 +160,11 @@ function App() {
           </div>
         </form>
 
-        {message && <p className="message">{message}</p>}
+        {message && (
+          <p className="message" role="status" aria-live="polite">
+            {message}
+          </p>
+        )}
       </section>
 
       <section className="card">
