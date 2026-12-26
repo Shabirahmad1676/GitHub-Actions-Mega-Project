@@ -111,8 +111,8 @@ function App() {
   return (
     <main className="container">
       <header>
-        <p className="eyebrow">Cloud With VarJosh</p>
-        <h1>User Management</h1>
+        <p className="eyebrow">Cloud With Shabir Ahmad</p>
+        <h1>Shabir User Management</h1>
         <p className="subtitle">Three-tier application demo</p>
       </header>
 
@@ -126,7 +126,7 @@ function App() {
               name="name"
               value={form.name}
               onChange={handleChange}
-              placeholder="Varun Joshi"
+              placeholder="Shabir Ahmad"
               required
             />
           </label>
