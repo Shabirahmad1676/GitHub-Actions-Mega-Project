@@ -3,7 +3,7 @@ name: Shabir Deploy | DEV
 on:
   workflow_run:
     workflows:
-      - "Shabir CI | Build, Scan and Publish"
+      - "CI | Build, Scan and Publish"
     types:
       - completed
     branches:
