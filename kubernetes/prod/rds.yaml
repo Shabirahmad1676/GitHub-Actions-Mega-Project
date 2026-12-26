@@ -14,4 +14,4 @@ metadata:
     description: "DNS alias for the shared Amazon RDS PostgreSQL instance"
 spec:
   type: ExternalName
-  externalName: shabir-mega-postgres.c7m8gq4y4w13.ap-south-1.rds.amazonaws.com
+  externalName: shabir-mega-postgres.c30u8wiy2048.ap-south-1.rds.amazonaws.com
