@@ -10,7 +10,7 @@
       "Condition": {
         "StringEquals": {
           "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
-          "token.actions.githubusercontent.com:sub": "repo:Shabirahmad1676/GitHub-Actions-Mega-Project:environment:dev"
+          "token.actions.githubusercontent.com:sub": "repo:Shabirahmad1676@149297965/GitHub-Actions-Mega-Project@1506995514:environment:dev"
         }
       }
     }
