@@ -2,9 +2,9 @@
 FROM eclipse-temurin:21-jre-noble
 
 # Add metadata to identify and describe the container image.
-LABEL org.opencontainers.image.title="CWVJ User Management API" \
-      org.opencontainers.image.description="Spring Boot backend for the Cloud With VarJosh GitHub Actions Mega Project" \
-      org.opencontainers.image.vendor="Cloud With VarJosh"
+LABEL org.opencontainers.image.title="Shabir Mega User Management API" \
+      org.opencontainers.image.description="Spring Boot backend for  GitHub Actions Mega Project" \
+      org.opencontainers.image.vendor="Shabir Ahmad"
 
 # Demo-only: Upgrade OS packages to pick up the latest security fixes.
 # Running apt-get upgrade during image builds is not recommended in production.

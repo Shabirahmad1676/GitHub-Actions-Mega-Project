@@ -1,6 +1,6 @@
 spring:
   application:
-    name: cwvj-user-management-api
+    name: shabir-user-management-api
 
   datasource:
     url: ${DB_URL}

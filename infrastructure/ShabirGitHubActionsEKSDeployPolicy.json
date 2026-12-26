@@ -1,0 +1,20 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "DescribeEKSCluster",
+      "Effect": "Allow",
+      "Action": "eks:DescribeCluster",
+      "Resource": "arn:aws:eks:ap-south-1:522355658937:cluster/shabir-mega-demo-eks"
+    },
+    {
+      "Sid": "ReadPublishedECRImageMetadata",
+      "Effect": "Allow",
+      "Action": "ecr:DescribeImages",
+      "Resource": [
+        "arn:aws:ecr:ap-south-1:522355658937:repository/shabir-mega-backend",
+        "arn:aws:ecr:ap-south-1:522355658937:repository/shabir-mega-frontend"
+      ]
+    }
+  ]
+}

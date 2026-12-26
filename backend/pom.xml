@@ -15,7 +15,7 @@
     <groupId>com.cloudwithvarjosh</groupId>
     <artifactId>user-management-api</artifactId>
     <version>0.0.1-SNAPSHOT</version>
-    <name>CWVJ User Management API</name>
+    <name>Shabir User Management API</name>
     <description>User management backend for the Cloud With VarJosh GitHub Actions Mega Project</description>
 
     <properties>

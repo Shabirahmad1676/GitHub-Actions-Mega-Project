@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: cwvj-ci-${{ github.ref }}
+  group: shabir-ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
