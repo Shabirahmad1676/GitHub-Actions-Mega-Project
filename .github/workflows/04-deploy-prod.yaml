@@ -1,28 +1,79 @@
 name: Shabir Deploy | PROD
 
 on:
-  pull_request:
-    types:
-      - closed
+  push:
     branches:
       - main
+  workflow_dispatch:
+    inputs:
+      merge_commit_sha:
+        description: Merged main commit to promote (use for a manual recovery run)
+        required: true
+        type: string
 
 concurrency:
   group: shabir-deploy-prod
   cancel-in-progress: false
 
 jobs:
+  resolve-promotion-job:
+    name: Verify DEV-approved merge
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      pull-requests: read
+
+    outputs:
+      merge_sha: ${{ steps.resolve.outputs.merge_sha }}
+      image_sha: ${{ steps.resolve.outputs.image_sha }}
+
+    steps:
+      - name: Find the merged DEV-approved pull request
+        id: resolve
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MERGE_SHA: ${{ inputs.merge_commit_sha || github.sha }}
+        run: |
+          set -euo pipefail
+
+          pull_requests=$(gh api \
+            "repos/${GITHUB_REPOSITORY}/commits/${MERGE_SHA}/pulls")
+
+          image_sha=$(jq -r --arg merge_sha "$MERGE_SHA" '
+            [
+              .[]
+              | select(
+                  .merge_commit_sha == $merge_sha
+                  and .merged_at != null
+                  and .base.ref == "main"
+                  and .user.login == "github-actions[bot]"
+                  and (
+                    (.head.sha) as $head_sha
+                    | (.body // "") as $body
+                    | $body | contains($head_sha)
+                  )
+                )
+            ]
+            | if length == 1 then .[0].head.sha else "" end
+          ' <<< "$pull_requests")
+
+          if [[ -z "$image_sha" ]]; then
+            echo "No merged DEV-approved bot PR found for ${MERGE_SHA}; skipping PROD."
+            exit 0
+          fi
+
+          echo "merge_sha=${MERGE_SHA}" >> "$GITHUB_OUTPUT"
+          echo "image_sha=${image_sha}" >> "$GITHUB_OUTPUT"
+
   deploy-to-prod-job:
     name: Deploy to PROD
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    needs: resolve-promotion-job
     environment: prod
 
-    # Deploy only when an automated DEV-approved PR is merged.
-    if: >-
-      github.event.pull_request.merged == true &&
-      github.event.pull_request.user.login == 'github-actions[bot]' &&
-      contains(github.event.pull_request.body, github.event.pull_request.head.sha)
+    if: needs.resolve-promotion-job.outputs.image_sha != ''
 
     permissions:
       contents: read
@@ -33,7 +84,7 @@ jobs:
       - name: Check out merged main
         uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.pull_request.merge_commit_sha }}
+          ref: ${{ needs.resolve-promotion-job.outputs.merge_sha }}
 
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v6
@@ -43,7 +94,7 @@ jobs:
 
       - name: Find the published image digests
         env:
-          CI_SHA: ${{ github.event.pull_request.head.sha }}
+          CI_SHA: ${{ needs.resolve-promotion-job.outputs.image_sha }}
         run: |
           set -euo pipefail
 
