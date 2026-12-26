@@ -160,7 +160,11 @@ function App() {
           </div>
         </form>
 
-        {message && <p className="message">{message}</p>}
+        {message && (
+          <p className="message" role="status" aria-live="polite">
+            {message}
+          </p>
+        )}
       </section>
 
       <section className="card">
@@ -177,47 +181,49 @@ function App() {
           </button>
         </div>
 
-        {users.length === 0 ? (
-          <p className="empty">No users found.</p>
-        ) : (
-          <div className="table-wrapper">
-            <table>
-              <thead>
-                <tr>
-                  <th>Name</th>
-                  <th>Email</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {users.map((user) => (
-                  <tr key={user.id}>
-                    <td>{user.name}</td>
-                    <td>{user.email}</td>
-                    <td>
-                      <div className="row-actions">
-                        <button
-                          type="button"
-                          className="secondary"
-                          onClick={() => startEdit(user)}
-                        >
-                          Edit
-                        </button>
-                        <button
-                          type="button"
-                          className="danger"
-                          onClick={() => deleteUser(user.id)}
-                        >
-                          Delete
-                        </button>
-                      </div>
-                    </td>
+        <div aria-live="polite">
+          {users.length === 0 ? (
+            <p className="empty">No users found.</p>
+          ) : (
+            <div className="table-wrapper">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Actions</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+                </thead>
+                <tbody>
+                  {users.map((user) => (
+                    <tr key={user.id}>
+                      <td>{user.name}</td>
+                      <td>{user.email}</td>
+                      <td>
+                        <div className="row-actions">
+                          <button
+                            type="button"
+                            className="secondary"
+                            onClick={() => startEdit(user)}
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            className="danger"
+                            onClick={() => deleteUser(user.id)}
+                          >
+                            Delete
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
       </section>
     </main>
   );
